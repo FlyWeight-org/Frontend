@@ -35,7 +35,7 @@ const router = createRouter({
               component: () => import('../views/flight/show.vue'),
             },
             {
-              path: 'loads/:loadName',
+              path: 'submitted',
               name: 'flightsFinished',
               component: () => import('../views/flight/finished.vue'),
             },

@@ -162,6 +162,7 @@ const deDE: LocaleMessage<VueMessageType> = {
       note: 'Wenn du dein Gewicht aktualisieren musst, fülle einfach noch einmal {0} aus. Deine bisherigen Angaben werden ersetzt.',
       formLink: 'das Formular',
       title: 'Danke, {name}!',
+      titleAnonymous: 'Danke!',
     },
     list: {
       addFABAria: 'Flug hinzufügen',

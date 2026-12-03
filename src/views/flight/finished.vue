@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
 import { useFlightStore } from '@/stores/modules/flight'
 import { computed } from 'vue'
 
 const { t } = useI18n()
-const route = useRoute()
 const flightStore = useFlightStore()
 
-const passengerName = computed(() => route.params.loadName)
+const passengerName = computed(() => {
+  const state = history.state as { loadName?: unknown } | null
+  const name = state?.loadName
+  return typeof name === 'string' ? name : undefined
+})
 const flight = computed(() => flightStore.flight)
 const pilotName = computed(() => flight.value?.pilot.name)
 </script>
@@ -23,7 +25,13 @@ const pilotName = computed(() => flight.value?.pilot.name)
     </div>
     <div v-else class="finished-content">
       <div class="finished-wordmark gradient-text">{{ t('title') }}</div>
-      <h1>{{ t('flights.finished.title', { name: passengerName }) }}</h1>
+      <h1>
+        {{
+          passengerName
+            ? t('flights.finished.title', { name: passengerName })
+            : t('flights.finished.titleAnonymous')
+        }}
+      </h1>
       <p class="finished-body">{{ t('flights.finished.body', { name: pilotName }) }}</p>
       <p class="finished-note">
         <i18n-t keypath="flights.finished.note" tag="small">

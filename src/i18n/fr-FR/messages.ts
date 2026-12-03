@@ -164,6 +164,7 @@ const frFR: LocaleMessage<VueMessageType> = {
       note: 'Si vous devez mettre à jour votre poids, il vous suffit de remplir à nouveau {0}. Vos anciennes informations seront remplacées.',
       formLink: 'le formulaire',
       title: 'Merci, {name} !',
+      titleAnonymous: 'Merci !',
     },
     list: {
       addFABAria: 'Ajouter un vol',

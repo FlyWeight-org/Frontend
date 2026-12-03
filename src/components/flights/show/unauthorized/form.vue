@@ -37,10 +37,8 @@ const { submitHandler, errors, error, isProcessing } = useFormErrorHandling<Load
   async (load) => {
     await router.push({
       name: 'flightsFinished',
-      params: {
-        flightID: props.flight.UUID,
-        loadName: load.name,
-      },
+      params: { flightID: props.flight.UUID },
+      state: { loadName: load.name },
     })
   },
 )

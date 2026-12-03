@@ -160,6 +160,7 @@ const en: LocaleMessage<VueMessageType> = {
       note: 'If you need to update your weight, just fill out {0} again. Your old information will be replaced.',
       formLink: 'the form',
       title: 'Thanks, {name}!',
+      titleAnonymous: 'Thanks!',
     },
     list: {
       addFABAria: 'Add a Flight',
