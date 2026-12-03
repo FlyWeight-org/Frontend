@@ -4,7 +4,7 @@ allowBuilds:
   vue-demi: true
   workerd: true
 minimumReleaseAgeExclude:
-  - knip@6.44.1
+  - knip@6.49.0
 onlyBuiltDependencies:
   - '@parcel/watcher'
   - esbuild
@@ -14,3 +14,7 @@ packageExtensions:
   ts-results@3:
     dependencies:
       tslib: ^2
+overrides:
+  glob@>=9.0.0 <14.0.6: ^14.0.6
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
+  ws@>=8.0.0 <8.23.0: ^8.23.0
