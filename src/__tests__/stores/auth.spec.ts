@@ -69,3 +69,56 @@ describe('restoreSession', () => {
     expect(auth.refreshToken).toBe('stored-refresh')
   })
 })
+
+describe('logOut', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const loggedInAuth = () => {
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    auth.$patch({ JWT, refreshToken: 'current-refresh' })
+    return auth
+  }
+
+  it('asks the server to revoke the refresh token and clears the session even when the server is unreachable', async () => {
+    const auth = loggedInAuth()
+    const fetchMock = vi.fn<FetchFn>().mockRejectedValue(new TypeError('Failed to fetch'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const loggedOut = auth.logOut()
+    await vi.runAllTimersAsync()
+    await loggedOut
+
+    expect(auth.JWT).toBeNull()
+    expect(auth.refreshToken).toBeNull()
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({
+      refresh_token: 'current-refresh',
+    })
+  })
+
+  it('is not undone by a token refresh that finishes afterwards', async () => {
+    const auth = loggedInAuth()
+    let finishRefresh: (response: Response) => void = () => undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<FetchFn>((url) =>
+        url.includes('/jwt-refresh')
+          ? new Promise<Response>((resolve) => (finishRefresh = resolve))
+          : Promise.resolve(jsonResponse(200, {})),
+      ),
+    )
+
+    const refreshing = auth.refreshAccessToken()
+    await auth.logOut()
+    finishRefresh(jsonResponse(200, { access_token: JWT, refresh_token: 'rotated-refresh' }))
+
+    expect(await refreshing).toBe(false)
+    expect(auth.JWT).toBeNull()
+    expect(auth.refreshToken).toBeNull()
+  })
+})

@@ -19,6 +19,7 @@ import { global } from '@/i18n'
 import { useAuthStore } from '@/stores/modules/auth'
 import { useAccountStore } from '@/stores/modules/account'
 import { useFlightsStore } from '@/stores/modules/flights'
+import { useFlightStore } from '@/stores/modules/flight'
 
 interface RequestArgs {
   method?: string
@@ -150,6 +151,7 @@ export async function request({
   auth.reset()
   account.reset()
   flights.reset()
+  useFlightStore().reset()
   if (wasAuthenticated) {
     const anonymous = await fetchWithColdStartRetry(1)
     if (anonymous.status !== 401) return anonymous

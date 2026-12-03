@@ -22,7 +22,13 @@ import { notifySentry } from '@/utils/errors'
 import { setLocale } from '@/i18n'
 import { useAuthStore } from '@/stores/modules/auth'
 import { useFlightsStore } from '@/stores/modules/flights'
-import { clone } from 'lodash-es'
+import { clone, mapKeys, omit } from 'lodash-es'
+
+/** The account form's names for the fields Rodauth's `/change-login` reports errors on. */
+const changeLoginFormFields: Partial<Record<string, string>> = {
+  login: 'email',
+  password: 'current_password',
+}
 
 const initialState: AccountState = {
   currentPilot: null,
@@ -186,19 +192,27 @@ export const useAccountStore = defineStore('account', {
     },
 
     /**
-     * Updates the Pilot's profile (name, email).
+     * Updates the Pilot's profile. An email change goes through Rodauth's
+     * `/change-login`, which requires the current password; the remaining
+     * attributes are saved with `PATCH /account`.
      *
      * @param pilot The new pilot attributes.
+     * @param currentPassword The current password, needed only to change the email.
      * @return A Result containing nothing if successful, or the validation errors
      * if failed.
      * @throws If an HTTP error occurs.
      */
 
-    async updateAccount(pilot: PilotJSONUp): Promise<Result<void, Errors>> {
+    async updateAccount(pilot: PilotJSONUp, currentPassword = ''): Promise<Result<void, Errors>> {
+      if (pilot.email !== this.currentPilot?.email) {
+        const login = await this.changeLogin(pilot.email, currentPassword)
+        if (!login.ok) return login
+      }
+
       const response = await requestJSON<PilotJSONDown>({
         method: 'PATCH',
         path: '/account',
-        body: { pilot },
+        body: { pilot: omit(pilot, 'email') },
       })
       const result = loadAPIResponseBodyOrReturnErrors(response)
       if (result.ok) {
@@ -206,6 +220,30 @@ export const useAccountStore = defineStore('account', {
         return Ok.EMPTY
       }
       return new Err(result.val)
+    },
+
+    /**
+     * Changes the Pilot's email.
+     *
+     * @param email The new email.
+     * @param password The current password.
+     * @return A Result containing nothing if successful, or the validation errors
+     * (keyed by the form's field names) if failed.
+     * @throws If an HTTP error occurs.
+     */
+
+    async changeLogin(email: string, password: string): Promise<Result<void, Errors>> {
+      const response: APIResponse<unknown> = await requestJSON({
+        method: 'post',
+        path: '/change-login',
+        body: { login: email, password },
+      })
+      const result = ignoreAPIResponseBodyOrReturnErrors(response)
+      if (!result.ok) {
+        return new Err(mapKeys(result.val, (_, key) => changeLoginFormFields[key] ?? key))
+      }
+      if (this.currentPilot) this.currentPilot.email = email
+      return result
     },
 
     /**

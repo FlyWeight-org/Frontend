@@ -7,9 +7,10 @@ import config from '@/config'
 import { pilotFromJSON, type PilotJSONDown, type SessionJSONDown } from '@/stores/coding'
 import { Err, Ok, Result } from 'ts-results'
 import { authorizationToken, request, requestJSON } from '@/stores/modules/root'
-import { ignoreResponseBody, loadAPIResponseBodyOrReturnErrors } from '@/stores/utils'
+import { loadAPIResponseBodyOrReturnErrors } from '@/stores/utils'
 import { useAccountStore } from '@/stores/modules/account'
 import { useFlightsStore } from '@/stores/modules/flights'
+import { useFlightStore } from '@/stores/modules/flight'
 import { Consumer, createConsumer } from '@rails/actioncable'
 
 const storedJWT = useLocalStorage('JWT', '')
@@ -69,6 +70,7 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     reset() {
+      this.actionCableConsumer?.disconnect()
       this.$patch(initialState)
     },
 
@@ -151,7 +153,8 @@ export const useAuthStore = defineStore('auth', {
      */
 
     async refreshAccessToken(): Promise<boolean> {
-      if (!this.refreshToken || !this.JWT) return false
+      const { refreshToken } = this
+      if (!refreshToken || !this.JWT) return false
 
       // Rodauth's jwt-refresh route requires the current (possibly expired)
       // JWT in the Authorization header, which request() includes
@@ -161,11 +164,13 @@ export const useAuthStore = defineStore('auth', {
       const response = await requestJSON<{ access_token: string; refresh_token: string }>({
         method: 'post',
         path: '/jwt-refresh',
-        body: { refresh_token: this.refreshToken },
+        body: { refresh_token: refreshToken },
         skipResetAuth: true,
         skipRefresh: true,
       })
       if (!response.ok || !response.val.body) return false
+      // A logout or new login while the refresh was in flight owns the tokens.
+      if (this.refreshToken !== refreshToken) return false
 
       this.$patch({
         JWT: response.val.body.access_token,
@@ -175,23 +180,30 @@ export const useAuthStore = defineStore('auth', {
     },
 
     /**
-     * Logs out the logged-in pilot.
+     * Logs out the logged-in pilot. Local state is cleared first; revoking the
+     * session on the server is best-effort.
      */
 
     async logOut(): Promise<void> {
       const account = useAccountStore()
       const flights = useFlightsStore()
+      const flight = useFlightStore()
 
-      if (this.loggedIn) {
-        const response = await request({
-          method: 'post',
-          path: '/logout',
-        })
-        ignoreResponseBody(response)
-      }
+      const { JWT, refreshToken } = this
+      const wasLoggedIn = this.loggedIn
       this.reset()
       account.reset()
       flights.reset()
+      flight.reset()
+
+      if (wasLoggedIn && JWT) {
+        await request({
+          method: 'post',
+          path: '/logout',
+          body: refreshToken ? { refresh_token: refreshToken } : {},
+          bearerToken: JWT,
+        }).catch(() => undefined)
+      }
     },
   },
 })

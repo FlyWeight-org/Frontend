@@ -39,6 +39,11 @@ export const useFlightStore = defineStore('flight', {
   },
 
   actions: {
+    reset(): void {
+      this.loadsSubscription?.unsubscribe()
+      this.$patch(initialState)
+    },
+
     /**
      * Sets the current flight to the Flight with the given UUID and loads it.
      * Does nothing if a flight is already loading.

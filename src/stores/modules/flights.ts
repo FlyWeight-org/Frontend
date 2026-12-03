@@ -48,6 +48,7 @@ export const useFlightsStore = defineStore('flights', {
 
   actions: {
     reset(): void {
+      this.flightsSubscription?.unsubscribe()
       this.$patch(initialState)
     },
 

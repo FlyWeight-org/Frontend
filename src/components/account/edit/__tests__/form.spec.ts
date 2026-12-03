@@ -70,6 +70,35 @@ describe('form.vue', () => {
 
       expect(accountStore.updateAccount).toHaveBeenCalledWith(
         expect.objectContaining({ weight_unit: 'kg' }),
+        '',
+      )
+    })
+
+    it('asks for the current password only when the email changes', async () => {
+      const pinia = createTestingPinia({
+        createSpy: vi.fn,
+        initialState,
+      })
+
+      const wrapper = mount(Form, {
+        global: {
+          plugins: [pinia, i18n],
+        },
+      })
+
+      const accountStore = useAccountStore(pinia)
+      vi.mocked(accountStore.updateAccount).mockReturnValue(Promise.resolve(new Ok(undefined)))
+
+      expect(wrapper.find('input[name="pilot[current_password]"]').exists()).toBe(false)
+
+      await wrapper.get('input[name="pilot[email]"]').setValue('new@example.com')
+      await wrapper.get('input[name="pilot[current_password]"]').setValue('hunter2hunter2')
+      await wrapper.get('form').trigger('submit')
+      await wrapper.vm.$nextTick()
+
+      expect(accountStore.updateAccount).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'new@example.com' }),
+        'hunter2hunter2',
       )
     })
 

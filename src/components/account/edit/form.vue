@@ -36,19 +36,23 @@ watch(
     void setLocale(locale)
   },
 )
+const currentPassword = ref('')
 const success = ref(false)
 const { submitHandler, errors, error, isProcessing } = useFormErrorHandling(
   () => {
     success.value = false
-    return accountStore.updateAccount(pilot)
+    return accountStore.updateAccount(pilot, currentPassword.value)
   },
   () => {
+    currentPassword.value = ''
     success.value = true
   },
   () => {
     success.value = false
   },
 )
+
+const emailChanged = computed<boolean>(() => pilot.email !== accountStore.currentPilot?.email)
 
 const dirty = computed<boolean>(() => {
   if (isNull(accountStore.currentPilot)) return true
@@ -107,6 +111,19 @@ watch(
         :label="t('pilot.email')"
         autocomplete="email"
         data-testid="account-email"
+      />
+
+      <field
+        v-if="emailChanged"
+        v-model="currentPassword"
+        type="password"
+        object="pilot"
+        field="current_password"
+        required
+        :errors="errors"
+        :label="t('pilot.current_password')"
+        autocomplete="current-password"
+        data-testid="account-current-password"
       />
     </field-group>
 
