@@ -27,6 +27,21 @@ import './styles/nav.scss'
 // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
 const app = createApp(App)
 
+/**
+ * Drops the raw route-query attributes the Vue router instrumentation adds to
+ * spans (they can carry reset and verification keys); `url.full` keeps the
+ * query with sensitive values filtered by the SDK.
+ */
+function withoutRouteQueryAttributes<T extends { attributes?: Record<string, unknown> }>(
+  span: T,
+): T {
+  if (!span.attributes) return span
+  span.attributes = Object.fromEntries(
+    Object.entries(span.attributes).filter(([name]) => !name.startsWith('query.')),
+  )
+  return span
+}
+
 const sentryDSN = import.meta.env.VITE_SENTRY_DSN || ''
 if (sentryDSN) {
   Sentry.init({
@@ -53,6 +68,8 @@ if (sentryDSN) {
     ],
     // no replayIntegration, no createSentryPiniaPlugin
     tracesSampleRate: 1.0,
+
+    beforeSendSpan: withoutRouteQueryAttributes,
 
     beforeSend(event) {
       // Don't report internal server errors from the API to Sentry
