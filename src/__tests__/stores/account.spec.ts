@@ -28,7 +28,6 @@ describe('account store', () => {
       const auth = useAuthStore()
       const result = await account.signUp({
         login: 'sancho@example.com',
-        password: 'hunter2hunter2',
         name: 'Sancho',
         weight_unit: 'lb',
         locale: 'en',
@@ -58,7 +57,6 @@ describe('account store', () => {
       const account = useAccountStore()
       const result = await account.signUp({
         login: 'sancho@example.com',
-        password: 'hunter2hunter2',
         name: 'Sancho',
         weight_unit: 'lb',
         locale: 'en',
@@ -73,26 +71,38 @@ describe('account store', () => {
   })
 
   describe('verifyAccount', () => {
-    it('POSTs the key to /verify-account and returns Ok on success', async () => {
+    it('POSTs the key and password to /verify-account and logs the pilot in', async () => {
       const fetchMock = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            name: 'Sancho',
+            email: 'sancho@example.com',
+            passkeys: [],
+            refresh_token: 'refresh',
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json', Authorization: 'jwt-token' },
+          },
+        ),
       )
       vi.stubGlobal('fetch', fetchMock)
 
       const account = useAccountStore()
-      const result = await account.verifyAccount('the-key')
+      const auth = useAuthStore()
+      const result = await account.verifyAccount('the-key', 'hunter2hunter2')
 
       expect(result.ok).toBe(true)
       expect(fetchMock).toHaveBeenCalledWith(
         `${config.APIURL}/verify-account`,
         expect.objectContaining({
           method: 'post',
-          body: JSON.stringify({ key: 'the-key' }),
+          body: JSON.stringify({ key: 'the-key', password: 'hunter2hunter2' }),
         }),
       )
+      expect(auth.JWT).toBe('jwt-token')
+      expect(auth.refreshToken).toBe('refresh')
+      expect(account.currentPilot?.email).toBe('sancho@example.com')
     })
 
     it('returns validation errors when the key is invalid', async () => {
@@ -107,7 +117,7 @@ describe('account store', () => {
       )
 
       const account = useAccountStore()
-      const result = await account.verifyAccount('bad-key')
+      const result = await account.verifyAccount('bad-key', 'hunter2hunter2')
 
       expect(result.ok).toBe(false)
       if (!result.ok) {

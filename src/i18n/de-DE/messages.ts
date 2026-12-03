@@ -253,15 +253,19 @@ const deDE: LocaleMessage<VueMessageType> = {
     },
     signUp: {
       button: 'Registrieren',
-      checkEmail: 'Schau in dein E-Mail-Postfach – wir haben einen Link an {email} gesendet.',
+      checkEmail:
+        'Schau in dein E-Mail-Postfach – wir haben einen Link an {email} gesendet. Folge ihm, um deine Adresse zu bestätigen und ein Passwort zu wählen.',
       error: 'Registrierung fehlgeschlagen: {error}',
       logInLink: 'Zurück zur Anmeldung',
       turnstileFailed: 'Bitte schließe die Verifizierung ab.',
     },
     verifyAccount: {
+      button: 'Passwort festlegen und anmelden',
       failure: 'Verifizierung fehlgeschlagen: {error}.',
-      pending: 'Dein Konto wird verifiziert…',
-      success: 'Konto verifiziert – du wirst zur Anmeldung weitergeleitet.',
+      intro:
+        'Deine E-Mail-Adresse ist bestätigt, sobald du ein Passwort wählst. Danach bist du sofort angemeldet.',
+      mismatch: 'Die Passwörter stimmen nicht überein.',
+      title: 'Wähle ein Passwort',
     },
     welcome: {
       description:

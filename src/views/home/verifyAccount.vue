@@ -1,67 +1,84 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { isArray } from 'lodash-es'
-import { useTimeoutFn } from '@vueuse/core'
-import { errorToString, notifySentry } from '@/utils/errors'
+import { Err } from 'ts-results'
+import config from '@/config'
+import Field from '@/components/field.vue'
+import useFormErrorHandling from '@/composables/useFormErrorHandling'
 import { useAccountStore } from '@/stores/modules/account'
-
-const REDIRECT_DELAY_MS = 1500
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const accountStore = useAccountStore()
 
-type State = 'pending' | 'success' | 'failure'
-
-const state = ref<State>('pending')
-const errorText = ref<string | null>(null)
-
 function verifyAccountKey(): string {
   if (isArray(route.query.key)) return route.query.key[0] ?? ''
   return route.query.key ?? ''
 }
 
-onMounted(async () => {
-  try {
-    const result = await accountStore.verifyAccount(verifyAccountKey())
-    if (result.ok) {
-      state.value = 'success'
-      useTimeoutFn(
-        () => {
-          router.push({ name: 'logIn' }).catch((err: unknown) => {
-            notifySentry(err, 'verifyAccount.redirectToLogIn')
-          })
-        },
-        REDIRECT_DELAY_MS,
-        { immediate: true },
-      )
-    } else {
-      state.value = 'failure'
-      errorText.value = Object.values(result.val).flat().join(', ')
-    }
-  } catch (err) {
-    notifySentry(err, 'verifyAccount.verify')
-    state.value = 'failure'
-    errorText.value = errorToString(err)
-  }
+const form = reactive({
+  password: '',
+  confirmation: '',
 })
+const URL = `${config.APIURL}/verify-account`
+const { submitHandler, errors, error, isProcessing } = useFormErrorHandling(
+  async () => {
+    if (form.password !== form.confirmation) {
+      return new Err({ password_confirmation: [t('home.verifyAccount.mismatch')] })
+    }
+    return accountStore.verifyAccount(verifyAccountKey(), form.password)
+  },
+  async () => {
+    await router.push({ name: 'flightsList' })
+  },
+)
 </script>
 
 <template>
   <div class="card auth-card">
-    <p v-if="state === 'pending'" data-testid="verify-account-pending">
-      {{ t('home.verifyAccount.pending') }}
-    </p>
+    <h2>{{ t('home.verifyAccount.title') }}</h2>
+    <p>{{ t('home.verifyAccount.intro') }}</p>
+    <form method="post" :action="URL" @submit.prevent="submitHandler">
+      <field
+        v-model="form.password"
+        type="password"
+        object="pilot"
+        field="password"
+        :label="t('pilot.password')"
+        :errors="errors"
+        required
+        autocomplete="new-password"
+        data-testid="verify-account-password"
+      />
 
-    <p v-else-if="state === 'success'" class="success" data-testid="verify-account-success">
-      {{ t('home.verifyAccount.success') }}
-    </p>
+      <field
+        v-model="form.confirmation"
+        type="password"
+        object="pilot"
+        field="password_confirmation"
+        :label="t('pilot.password_confirmation')"
+        :errors="errors"
+        required
+        autocomplete="new-password"
+        data-testid="verify-account-password-confirmation"
+      />
 
-    <p v-else class="error" data-testid="verify-account-failure">
-      {{ t('home.verifyAccount.failure', { error: errorText }) }}
+      <fieldset class="actions">
+        <input
+          type="submit"
+          name="commit"
+          :value="t('home.verifyAccount.button')"
+          :class="{ processing: isProcessing }"
+          data-testid="verify-account-submit"
+        />
+      </fieldset>
+    </form>
+
+    <p v-if="error" class="error" data-testid="verify-account-failure">
+      {{ t('home.verifyAccount.failure', { error }) }}
     </p>
   </div>
 </template>

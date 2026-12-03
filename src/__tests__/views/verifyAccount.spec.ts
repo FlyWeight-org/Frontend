@@ -1,101 +1,74 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
-import { Err, Ok } from 'ts-results'
+import { Ok, type Result } from 'ts-results'
+import type { Errors } from '../../stores/types'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import VerifyAccount from '../../views/home/verifyAccount.vue'
 import { useAccountStore } from '../../stores/modules/account'
 import i18n from '../../i18n'
 
-type VerifyResult = Ok<void> | Err<Record<string, string[]>>
-type VerifyPromise = Promise<VerifyResult>
-
-interface MountOptions {
-  query?: Record<string, string>
-  verifyResult?: VerifyPromise
-}
-
-async function mountVerifyAccount({ query = { key: 'abc' }, verifyResult }: MountOptions = {}) {
+async function mountVerifyAccount(verify: () => Promise<Result<void, Errors>>) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/verify-account', name: 'verifyAccount', component: VerifyAccount },
-      { path: '/login', name: 'logIn', component: { template: '<div />' } },
+      { path: '/flights', name: 'flightsList', component: { template: '<div />' } },
     ],
   })
-  await router.push({ name: 'verifyAccount', query })
+  await router.push({ name: 'verifyAccount', query: { key: 'abc' } })
   await router.isReady()
 
   const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: true })
   const accountStore = useAccountStore(pinia)
-  if (verifyResult) {
-    vi.mocked(accountStore.verifyAccount).mockReturnValue(verifyResult)
-  }
+  vi.mocked(accountStore.verifyAccount).mockImplementation(verify)
 
-  const wrapper = mount(VerifyAccount, {
-    global: {
-      plugins: [pinia, i18n, router],
-    },
-  })
+  const wrapper = mount(VerifyAccount, { global: { plugins: [pinia, i18n, router] } })
+  return { wrapper, router, accountStore }
+}
 
-  return { wrapper, pinia, router, accountStore }
+async function submitPasswords(
+  wrapper: Awaited<ReturnType<typeof mountVerifyAccount>>['wrapper'],
+  password: string,
+  confirmation: string,
+) {
+  await wrapper.get('input[name="pilot[password]"]').setValue(password)
+  await wrapper.get('input[name="pilot[password_confirmation]"]').setValue(confirmation)
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
 }
 
 describe('verifyAccount.vue', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('shows the pending state while the request is in flight', async () => {
-    const verifyResult = new Promise<VerifyResult>(() => {
-      // Never resolves; component stays in pending.
-    })
-    const { wrapper } = await mountVerifyAccount({ verifyResult })
-
-    expect(wrapper.get('[data-testid="verify-account-pending"]').text()).toEqual(
-      'Verifying your account…',
-    )
-  })
-
-  it('shows the success state after a resolved request and redirects to login', async () => {
-    vi.useFakeTimers()
-    const { wrapper, accountStore, router } = await mountVerifyAccount({
-      verifyResult: Promise.resolve(Ok.EMPTY),
-    })
-    const pushSpy = vi.spyOn(router, 'push')
-
-    await flushPromises()
-
-    expect(accountStore.verifyAccount).toHaveBeenCalledWith('abc')
-    expect(wrapper.get('[data-testid="verify-account-success"]').text()).toEqual(
-      'Account verified — redirecting to login.',
+  it('submits the key and chosen password, then lands on the flights list', async () => {
+    const { wrapper, accountStore, router } = await mountVerifyAccount(() =>
+      Promise.resolve(Ok.EMPTY),
     )
 
-    vi.advanceTimersByTime(2000)
-    expect(pushSpy).toHaveBeenCalledWith({ name: 'logIn' })
+    await submitPasswords(wrapper, 'supersecret', 'supersecret')
+
+    expect(accountStore.verifyAccount).toHaveBeenCalledWith('abc', 'supersecret')
+    expect(router.currentRoute.value.name).toBe('flightsList')
   })
 
-  it('shows the failure state on a validation error', async () => {
-    const { wrapper } = await mountVerifyAccount({
-      verifyResult: Promise.resolve(new Err({ key: ['is invalid or has expired'] })),
-    })
+  it('does not submit mismatched passwords', async () => {
+    const { wrapper, accountStore } = await mountVerifyAccount(() => Promise.resolve(Ok.EMPTY))
 
-    await flushPromises()
+    await submitPasswords(wrapper, 'supersecret', 'different')
+
+    expect(accountStore.verifyAccount).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Passwords do not match.')
+  })
+
+  it('shows an invalid key error', async () => {
+    const { wrapper, router } = await mountVerifyAccount(() =>
+      Promise.reject(new Error('There was an error verifying your account')),
+    )
+
+    await submitPasswords(wrapper, 'supersecret', 'supersecret')
 
     expect(wrapper.get('[data-testid="verify-account-failure"]').text()).toEqual(
-      'Verification failed: is invalid or has expired.',
+      'Verification failed: There was an error verifying your account.',
     )
-  })
-
-  it('shows the failure state on a thrown error', async () => {
-    const { wrapper } = await mountVerifyAccount({
-      verifyResult: Promise.reject(new Error('network down')),
-    })
-
-    await flushPromises()
-
-    expect(wrapper.get('[data-testid="verify-account-failure"]').text()).toEqual(
-      'Verification failed: network down.',
-    )
+    expect(router.currentRoute.value.name).toBe('verifyAccount')
   })
 })

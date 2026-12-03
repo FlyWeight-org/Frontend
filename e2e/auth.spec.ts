@@ -1,23 +1,14 @@
 import { test, expect, fetchLastEmail, extractEmailPath } from './fixtures'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { LoginPage } from './pages/LoginPage'
+import { FlightsListPage } from './pages/FlightsListPage'
+import { VerifyAccountPage } from './pages/VerifyAccountPage'
 
 test.describe('signing up', () => {
-  test('handles validation errors', async ({ page, signUpPage, resetDatabase: _reset }) => {
+  test('signs up a user', async ({ page, signUpPage, resetDatabase: _reset }) => {
     await signUpPage.visit()
     await signUpPage.fillName('Sancho Sample')
     await signUpPage.fillEmail('sancho@example.com')
-    await signUpPage.fillPassword('x') // too short
-    await signUpPage.submit()
-
-    await expect(page.locator('[data-testid="field-errors"][data-name="password"]')).toBeVisible()
-  })
-
-  test('signs up a user', async ({ page, signUpPage, loginPage, resetDatabase: _reset }) => {
-    await signUpPage.visit()
-    await signUpPage.fillName('Sancho Sample')
-    await signUpPage.fillEmail('sancho@example.com')
-    await signUpPage.fillPassword('supersecret')
     await signUpPage.submit()
 
     await expect(page.getByTestId('signup-success')).toBeVisible()
@@ -26,13 +17,20 @@ test.describe('signing up', () => {
     expect(email).not.toBeNull()
 
     const url = extractEmailPath(email!, 'http://localhost:4173')
-    await page.goto(url)
+    const verifyPage = new VerifyAccountPage(page)
+    await verifyPage.visit(url)
 
-    await expect(page.getByTestId('verify-account-success')).toBeVisible()
+    await verifyPage.fillPassword('x') // too short
+    await verifyPage.fillPasswordConfirmation('x')
+    await verifyPage.submit()
+    await expect(page.locator('[data-testid="field-errors"][data-name="password"]')).toBeVisible()
 
-    await loginPage.visit()
-    const flightsPage = await loginPage.loginAs('sancho@example.com', 'supersecret')
-    await expect(flightsPage.noFlightsMessage()).toBeVisible()
+    await verifyPage.fillPassword('supersecret')
+    await verifyPage.fillPasswordConfirmation('supersecret')
+    await verifyPage.submit()
+
+    await expect(page).toHaveURL(/\/flights/)
+    await expect(new FlightsListPage(page).noFlightsMessage()).toBeVisible()
   })
 })
 
@@ -148,7 +146,6 @@ test.describe('turnstile_token in request bodies', () => {
     await signUpPage.visit()
     await signUpPage.fillName('Sancho Sample')
     await signUpPage.fillEmail('sancho-turnstile@example.com')
-    await signUpPage.fillPassword('supersecret')
 
     await page.getByTestId('signup-submit').waitFor({ state: 'attached' })
     const requestPromise = page.waitForRequest(

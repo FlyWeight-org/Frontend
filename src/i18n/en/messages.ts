@@ -250,15 +250,19 @@ const en: LocaleMessage<VueMessageType> = {
     },
     signUp: {
       button: 'Sign Up',
-      checkEmail: 'Check your email — we sent a link to {email}.',
+      checkEmail:
+        'Check your email — we sent a link to {email}. Follow it to confirm your address and choose a password.',
       error: 'Couldn’t sign you up: {error}',
       logInLink: 'Back to log in',
       turnstileFailed: 'Please complete the verification challenge.',
     },
     verifyAccount: {
+      button: 'Set Password and Log In',
       failure: 'Verification failed: {error}.',
-      pending: 'Verifying your account…',
-      success: 'Account verified — redirecting to login.',
+      intro:
+        'Your email address is confirmed once you choose a password. You’ll be logged in right after.',
+      mismatch: 'Passwords do not match.',
+      title: 'Choose a password',
     },
     welcome: {
       description:

@@ -257,7 +257,6 @@ export interface SessionJSONDown {
 /** Payload sent to the `signUp` action. */
 export interface SignUpJSONUp {
   login: string
-  password: string
   name: string
   weight_unit: WeightUnit
   locale: SupportedLocale
@@ -273,4 +272,5 @@ export interface ForgotPasswordJSONUp {
 /** Payload sent to the `verifyAccount` action. */
 export interface VerifyAccountJSONUp {
   key: string
+  password: string
 }

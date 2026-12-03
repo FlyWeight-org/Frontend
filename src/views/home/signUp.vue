@@ -17,13 +17,11 @@ const accountStore = useAccountStore()
 const pilot = reactive<{
   name: string
   login: string
-  password: string
   weight_unit: WeightUnit
   locale: SupportedLocale
 }>({
   name: '',
   login: '',
-  password: '',
   weight_unit: 'lb',
   locale: global.locale.value as SupportedLocale,
 })
@@ -103,18 +101,6 @@ const errorMessage = computed<string | null>(() =>
             required
             autocomplete="email"
             data-testid="signup-email"
-          />
-
-          <field
-            v-model="pilot.password"
-            type="password"
-            object="pilot"
-            field="password"
-            :errors="errors"
-            :label="t('pilot.password')"
-            required
-            autocomplete="new-password"
-            data-testid="signup-password"
           />
         </field-group>
 

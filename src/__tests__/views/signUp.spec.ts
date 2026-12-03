@@ -30,6 +30,7 @@ describe('signUp.vue', () => {
     })
 
     expect(wrapper.get('input[type="submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('input[type="password"]').exists()).toBe(false)
   })
 
   it('passes turnstile_token in the signUp payload', async () => {
@@ -46,7 +47,6 @@ describe('signUp.vue', () => {
 
     await wrapper.get('input[name="pilot[name]"]').setValue('Sancho Sample')
     await wrapper.get('input[name="pilot[login]"]').setValue('sancho@example.com')
-    await wrapper.get('input[name="pilot[password]"]').setValue('supersecret')
     await wrapper.get('[data-testid="turnstile-stub"]').trigger('click')
     await wrapper.get('form').trigger('submit')
     await wrapper.vm.$nextTick()
@@ -54,7 +54,6 @@ describe('signUp.vue', () => {
     expect(accountStore.signUp).toHaveBeenCalledWith({
       name: 'Sancho Sample',
       login: 'sancho@example.com',
-      password: 'supersecret',
       weight_unit: 'lb',
       locale: 'en',
       turnstile_token: 'fake-turnstile-token',

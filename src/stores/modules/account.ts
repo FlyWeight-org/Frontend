@@ -54,11 +54,11 @@ export const useAccountStore = defineStore('account', {
     },
 
     /**
-     * Creates a new pilot. With Rodauth `:verify_account` enabled, the response
-     * carries no tokens or pilot data — the user must click an emailed link
-     * before they can log in.
+     * Creates a new pilot. The response carries no tokens or pilot data — the
+     * pilot must follow the emailed link, and choose a password there, before
+     * they can log in.
      *
-     * @param signUp The signup attributes (login, password, name, weight unit).
+     * @param signUp The signup attributes (login, name, weight unit, locale).
      * @throws If an HTTP error occurs.
      */
 
@@ -92,24 +92,34 @@ export const useAccountStore = defineStore('account', {
 
     /**
      * Verifies a newly-created pilot account using a key from the verification
-     * email.
+     * email, sets the password the pilot chose, and logs them in.
      *
      * @param key The verification key from the email link.
+     * @param password The pilot's chosen password.
      * @return A Result containing nothing if successful, or the validation
      * errors if failed.
      * @throws If an HTTP error occurs.
      */
 
-    async verifyAccount(key: string): Promise<Result<void, Errors>> {
-      const body: VerifyAccountJSONUp = { key }
-      const response: APIResponse<unknown> = await requestJSON({
+    async verifyAccount(key: string, password: string): Promise<Result<void, Errors>> {
+      const auth = useAuthStore()
+      const flights = useFlightsStore()
+      const body: VerifyAccountJSONUp = { key, password }
+
+      const response: APIResponse<PilotJSONDown> = await requestJSON({
         method: 'post',
         path: '/verify-account',
         body: { ...body },
         unauthenticated: true,
         skipResetAuth: true,
       })
-      return ignoreAPIResponseBodyOrReturnErrors(response)
+      const result = loadAPIResponseBodyOrReturnErrors(response)
+      if (!result.ok) return new Err(result.val)
+
+      auth.setTokens(response.val.response, result.val)
+      this.setCurrentPilot(pilotFromJSON(result.val))
+      flights.reset()
+      return Ok.EMPTY
     },
 
     /**

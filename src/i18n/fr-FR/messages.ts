@@ -255,15 +255,19 @@ const frFR: LocaleMessage<VueMessageType> = {
     },
     signUp: {
       button: 'S’inscrire',
-      checkEmail: 'Vérifiez votre boîte mail — nous avons envoyé un lien à {email}.',
+      checkEmail:
+        'Vérifiez votre boîte mail — nous avons envoyé un lien à {email}. Suivez-le pour confirmer votre adresse et choisir un mot de passe.',
       error: 'Inscription impossible : {error}',
       logInLink: 'Retour à la connexion',
       turnstileFailed: 'Veuillez compléter le test de vérification.',
     },
     verifyAccount: {
+      button: 'Définir le mot de passe et se connecter',
       failure: 'Échec de la vérification : {error}.',
-      pending: 'Vérification de votre compte…',
-      success: 'Compte vérifié — redirection vers la connexion.',
+      intro:
+        'Votre adresse e-mail est confirmée dès que vous choisissez un mot de passe. Vous serez ensuite connecté(e).',
+      mismatch: 'Les mots de passe ne correspondent pas.',
+      title: 'Choisissez un mot de passe',
     },
     welcome: {
       description:
