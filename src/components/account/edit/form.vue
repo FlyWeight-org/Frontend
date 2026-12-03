@@ -38,13 +38,18 @@ watch(
 )
 const currentPassword = ref('')
 const success = ref(false)
+const pendingEmail = ref<string | null>(null)
+let requestedEmail: string | null = null
 const { submitHandler, errors, error, isProcessing } = useFormErrorHandling(
   () => {
     success.value = false
+    pendingEmail.value = null
+    requestedEmail = emailChanged.value ? pilot.email : null
     return accountStore.updateAccount(pilot, currentPassword.value)
   },
   () => {
     currentPassword.value = ''
+    pendingEmail.value = requestedEmail
     success.value = true
   },
   () => {
@@ -168,5 +173,8 @@ watch(
   </p>
   <p v-if="success" class="success" data-testid="account-success">
     {{ t('account.edit.success') }}
+  </p>
+  <p v-if="success && pendingEmail" class="success" data-testid="account-check-email">
+    {{ t('account.edit.checkEmail', { email: pendingEmail }) }}
   </p>
 </template>

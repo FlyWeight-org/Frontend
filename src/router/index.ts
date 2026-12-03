@@ -88,6 +88,11 @@ const router = createRouter({
           name: 'verifyAccount',
           component: () => import('../views/home/verifyAccount.vue'),
         },
+        {
+          path: 'verify-login-change',
+          name: 'verifyLoginChange',
+          component: () => import('../views/home/verifyLoginChange.vue'),
+        },
       ],
     },
 

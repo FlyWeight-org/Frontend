@@ -7,6 +7,7 @@ import {
   type PilotJSONUp,
   type SignUpJSONUp,
   type VerifyAccountJSONUp,
+  type VerifyLoginChangeJSONUp,
 } from '@/stores/coding'
 import { Err, Ok, Result } from 'ts-results'
 import type { Pilot } from '@/types'
@@ -203,8 +204,10 @@ export const useAccountStore = defineStore('account', {
 
     /**
      * Updates the Pilot's profile. An email change goes through Rodauth's
-     * `/change-login`, which requires the current password; the remaining
-     * attributes are saved with `PATCH /account`.
+     * `/change-login`, which requires the current password and emails a
+     * confirmation link to the new address, leaving the saved email unchanged
+     * until the link is confirmed (see {@link verifyLoginChange}); the
+     * remaining attributes are saved with `PATCH /account`.
      *
      * @param pilot The new pilot attributes.
      * @param currentPassword The current password, needed only to change the email.
@@ -233,11 +236,12 @@ export const useAccountStore = defineStore('account', {
     },
 
     /**
-     * Changes the Pilot's email.
+     * Asks to change the Pilot's email. The address changes only after the
+     * link emailed to the new one is confirmed.
      *
      * @param email The new email.
      * @param password The current password.
-     * @return A Result containing nothing if successful, or the validation errors
+     * @return A Result containing nothing if the confirmation email was sent, or the validation errors
      * (keyed by the form's field names) if failed.
      * @throws If an HTTP error occurs.
      */
@@ -252,7 +256,30 @@ export const useAccountStore = defineStore('account', {
       if (!result.ok) {
         return new Err(mapKeys(result.val, (_, key) => changeLoginFormFields[key] ?? key))
       }
-      if (this.currentPilot) this.currentPilot.email = email
+      return result
+    },
+
+    /**
+     * Confirms an email change using a key from the confirmation email, then
+     * reloads the account if someone is logged in.
+     *
+     * @param key The key from the email link.
+     * @return A Result containing nothing if successful, or the validation
+     * errors if failed.
+     * @throws If an HTTP error occurs.
+     */
+
+    async verifyLoginChange(key: string): Promise<Result<void, Errors>> {
+      const body: VerifyLoginChangeJSONUp = { key }
+      const response: APIResponse<unknown> = await requestJSON({
+        method: 'post',
+        path: '/verify-login-change',
+        body: { ...body },
+        unauthenticated: true,
+        skipResetAuth: true,
+      })
+      const result = ignoreAPIResponseBodyOrReturnErrors(response)
+      if (result.ok) await this.loadAccount()
       return result
     },
 

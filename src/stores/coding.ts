@@ -269,6 +269,11 @@ export interface ForgotPasswordJSONUp {
   turnstile_token: string
 }
 
+/** Payload sent to the `verifyLoginChange` action. */
+export interface VerifyLoginChangeJSONUp {
+  key: string
+}
+
 /** Payload sent to the `verifyAccount` action. */
 export interface VerifyAccountJSONUp {
   key: string

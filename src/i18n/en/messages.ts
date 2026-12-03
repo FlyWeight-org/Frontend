@@ -92,6 +92,8 @@ const en: LocaleMessage<VueMessageType> = {
       title: 'Edit Account',
       button: 'Update',
       changePassword: 'Change Password',
+      checkEmail:
+        'We sent a confirmation link to {email}. Your email address changes once you follow it.',
       success: 'Your account information has been changed.',
       weightUnit: {
         label: 'Weight unit',
@@ -263,6 +265,12 @@ const en: LocaleMessage<VueMessageType> = {
         'Your email address is confirmed once you choose a password. You’ll be logged in right after.',
       mismatch: 'Passwords do not match.',
       title: 'Choose a password',
+    },
+    verifyLoginChange: {
+      failure: 'Couldn’t confirm your new email: {error}.',
+      pending: 'Confirming your new email…',
+      success: 'Your email address has been updated. Use it the next time you log in.',
+      title: 'Confirm your new email',
     },
     welcome: {
       description:

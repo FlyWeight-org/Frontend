@@ -96,6 +96,8 @@ const frFR: LocaleMessage<VueMessageType> = {
       title: 'Modifier le compte',
       button: 'Mettre à jour',
       changePassword: 'Changer le mot de passe',
+      checkEmail:
+        'Nous avons envoyé un lien de confirmation à {email}. Votre adresse e-mail changera dès que vous l’aurez suivi.',
       success: 'Les informations de votre compte ont été modifiées.',
       weightUnit: {
         label: 'Unité de masse',
@@ -268,6 +270,13 @@ const frFR: LocaleMessage<VueMessageType> = {
         'Votre adresse e-mail est confirmée dès que vous choisissez un mot de passe. Vous serez ensuite connecté(e).',
       mismatch: 'Les mots de passe ne correspondent pas.',
       title: 'Choisissez un mot de passe',
+    },
+    verifyLoginChange: {
+      failure: 'Impossible de confirmer votre nouvelle adresse e-mail : {error}.',
+      pending: 'Confirmation de votre nouvelle adresse e-mail…',
+      success:
+        'Votre adresse e-mail a été mise à jour. Utilisez-la lors de votre prochaine connexion.',
+      title: 'Confirmez votre nouvelle adresse e-mail',
     },
     welcome: {
       description:

@@ -172,13 +172,11 @@ describe('account store', () => {
       )
     })
 
-    it('changes the email through /change-login with the current password first', async () => {
+    it('requests the email change through /change-login with the current password first', async () => {
       const fetchMock = vi
         .fn()
         .mockResolvedValueOnce(json(200, {}))
-        .mockResolvedValueOnce(
-          json(200, { ...pilot, email: 'new@example.com', passkeys: [], locale: 'en' }),
-        )
+        .mockResolvedValueOnce(json(200, { ...pilot, passkeys: [], locale: 'en' }))
       vi.stubGlobal('fetch', fetchMock)
 
       const account = accountWithPilot()
@@ -201,7 +199,7 @@ describe('account store', () => {
         `${config.APIURL}/account`,
         expect.objectContaining({ method: 'PATCH' }),
       )
-      expect(account.currentPilot?.email).toBe('new@example.com')
+      expect(account.currentPilot?.email).toBe('sancho@example.com')
     })
 
     it('reports a rejected email change under the form field and skips the PATCH', async () => {
@@ -218,23 +216,6 @@ describe('account store', () => {
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.val).toEqual({ current_password: ['invalid password'] })
       expect(fetchMock).toHaveBeenCalledTimes(1)
-    })
-
-    it('keeps a changed email when the rest of the profile fails to save', async () => {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValueOnce(json(200, {}))
-        .mockResolvedValueOnce(json(422, { errors: { name: ["can't be blank"] } }))
-      vi.stubGlobal('fetch', fetchMock)
-
-      const account = accountWithPilot()
-      const result = await account.updateAccount(
-        { ...pilot, name: '', email: 'new@example.com' },
-        'hunter2hunter2',
-      )
-
-      expect(result.ok).toBe(false)
-      expect(account.currentPilot?.email).toBe('new@example.com')
     })
   })
 })

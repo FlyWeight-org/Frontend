@@ -94,6 +94,8 @@ const deDE: LocaleMessage<VueMessageType> = {
       title: 'Konto bearbeiten',
       button: 'Aktualisieren',
       changePassword: 'Passwort ändern',
+      checkEmail:
+        'Wir haben einen Bestätigungslink an {email} gesendet. Deine E-Mail-Adresse ändert sich, sobald du ihm folgst.',
       success: 'Deine Kontodaten wurden geändert.',
       weightUnit: {
         label: 'Gewichtseinheit',
@@ -266,6 +268,13 @@ const deDE: LocaleMessage<VueMessageType> = {
         'Deine E-Mail-Adresse ist bestätigt, sobald du ein Passwort wählst. Danach bist du sofort angemeldet.',
       mismatch: 'Die Passwörter stimmen nicht überein.',
       title: 'Wähle ein Passwort',
+    },
+    verifyLoginChange: {
+      failure: 'Deine neue E-Mail-Adresse konnte nicht bestätigt werden: {error}.',
+      pending: 'Deine neue E-Mail-Adresse wird bestätigt …',
+      success:
+        'Deine E-Mail-Adresse wurde aktualisiert. Verwende sie bei deiner nächsten Anmeldung.',
+      title: 'Bestätige deine neue E-Mail-Adresse',
     },
     welcome: {
       description:
