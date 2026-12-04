@@ -23,13 +23,16 @@ async function mountVerifyLoginChange(verify: () => Promise<Result<void, Errors>
   vi.mocked(accountStore.verifyLoginChange).mockImplementation(verify)
 
   const wrapper = mount(VerifyLoginChange, { global: { plugins: [pinia, i18n, router] } })
-  await flushPromises()
   return { wrapper, accountStore }
 }
 
 describe('verifyLoginChange.vue', () => {
   it('submits the emailed key and confirms the change', async () => {
     const { wrapper, accountStore } = await mountVerifyLoginChange(() => Promise.resolve(Ok.EMPTY))
+
+    expect(accountStore.verifyLoginChange).not.toHaveBeenCalled()
+    await wrapper.get('[data-testid="verify-login-change-confirm"]').trigger('click')
+    await flushPromises()
 
     expect(accountStore.verifyLoginChange).toHaveBeenCalledWith('abc')
     expect(wrapper.get('[data-testid="verify-login-change-success"]').text()).toContain(
@@ -41,6 +44,9 @@ describe('verifyLoginChange.vue', () => {
     const { wrapper } = await mountVerifyLoginChange(() =>
       Promise.resolve(new Err({ key: ['invalid key'] })),
     )
+
+    await wrapper.get('[data-testid="verify-login-change-confirm"]').trigger('click')
+    await flushPromises()
 
     expect(wrapper.get('[data-testid="verify-login-change-failure"]').text()).toBe(
       'Couldn’t confirm your new email: invalid key.',

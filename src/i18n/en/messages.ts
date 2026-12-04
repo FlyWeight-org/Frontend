@@ -267,7 +267,9 @@ const en: LocaleMessage<VueMessageType> = {
       title: 'Choose a password',
     },
     verifyLoginChange: {
+      button: 'Confirm New Email',
       failure: 'Couldn’t confirm your new email: {error}.',
+      intro: 'Confirm that you want to log in with the address this link was sent to.',
       pending: 'Confirming your new email…',
       success: 'Your email address has been updated. Use it the next time you log in.',
       title: 'Confirm your new email',

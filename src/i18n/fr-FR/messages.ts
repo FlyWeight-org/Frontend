@@ -272,7 +272,10 @@ const frFR: LocaleMessage<VueMessageType> = {
       title: 'Choisissez un mot de passe',
     },
     verifyLoginChange: {
+      button: 'Confirmer la nouvelle adresse e-mail',
       failure: 'Impossible de confirmer votre nouvelle adresse e-mail : {error}.',
+      intro:
+        'Confirmez que vous souhaitez vous connecter avec l’adresse à laquelle ce lien a été envoyé.',
       pending: 'Confirmation de votre nouvelle adresse e-mail…',
       success:
         'Votre adresse e-mail a été mise à jour. Utilisez-la lors de votre prochaine connexion.',

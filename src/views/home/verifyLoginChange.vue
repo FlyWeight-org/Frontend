@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { isArray } from 'lodash-es'
@@ -10,9 +10,9 @@ const { t } = useI18n()
 const route = useRoute()
 const accountStore = useAccountStore()
 
-type State = 'pending' | 'success' | 'failure'
+type State = 'idle' | 'pending' | 'success' | 'failure'
 
-const state = ref<State>('pending')
+const state = ref<State>('idle')
 const errorText = ref<string | null>(null)
 
 function verifyLoginChangeKey(): string {
@@ -20,7 +20,8 @@ function verifyLoginChangeKey(): string {
   return route.query.key ?? ''
 }
 
-onMounted(async () => {
+async function confirm() {
+  state.value = 'pending'
   try {
     const result = await accountStore.verifyLoginChange(verifyLoginChangeKey())
     if (result.ok) {
@@ -34,14 +35,20 @@ onMounted(async () => {
     state.value = 'failure'
     errorText.value = errorToString(err)
   }
-})
+}
 </script>
 
 <template>
   <div class="card auth-card">
     <h2>{{ t('home.verifyLoginChange.title') }}</h2>
 
-    <p v-if="state === 'pending'" data-testid="verify-login-change-pending">
+    <template v-if="state === 'idle'">
+      <p>{{ t('home.verifyLoginChange.intro') }}</p>
+      <button type="button" data-testid="verify-login-change-confirm" @click="confirm">
+        {{ t('home.verifyLoginChange.button') }}
+      </button>
+    </template>
+    <p v-else-if="state === 'pending'" data-testid="verify-login-change-pending">
       {{ t('home.verifyLoginChange.pending') }}
     </p>
     <p v-else-if="state === 'success'" class="success" data-testid="verify-login-change-success">

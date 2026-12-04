@@ -270,7 +270,10 @@ const deDE: LocaleMessage<VueMessageType> = {
       title: 'Wähle ein Passwort',
     },
     verifyLoginChange: {
+      button: 'Neue E-Mail-Adresse bestätigen',
       failure: 'Deine neue E-Mail-Adresse konnte nicht bestätigt werden: {error}.',
+      intro:
+        'Bestätige, dass du dich künftig mit der Adresse anmelden möchtest, an die dieser Link gesendet wurde.',
       pending: 'Deine neue E-Mail-Adresse wird bestätigt …',
       success:
         'Deine E-Mail-Adresse wurde aktualisiert. Verwende sie bei deiner nächsten Anmeldung.',
