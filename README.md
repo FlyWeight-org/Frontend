@@ -29,7 +29,7 @@ End-to-end testing is available with Playwright. The suite needs the back-end
 stack running, so create a `Procfile.e2e` in the parent directory similar to:
 
 ```procfile
-backend: cd Backend && PORT=5000 rvm 4.0.9@flyweight do rails server -e cypress -b 127.0.0.1
+backend: cd Backend && PORT=5000 rvm 4.1.0@flyweight do rails server -e cypress -b 127.0.0.1
 e2e: cd Frontend && until curl -sfo /dev/null http://127.0.0.1:5000/up; do sleep 1; done && pnpm test:e2e
 ```
 
